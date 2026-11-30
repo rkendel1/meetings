@@ -234,3 +234,9 @@ ul.hits li { padding-bottom: 8px; border-bottom: 1px solid var(--line); }
 .agent-card-head { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .capture-preview { max-width: 100%; border-radius: 6px; }
 label.button-like { display: inline-flex; justify-content: center; padding: 8px 14px; border-radius: 8px; cursor: pointer; border: 1px solid rgba(127, 127, 127, 0.45); }
+.org-apps { display: flex; gap: 2px; padding: 3px; margin-right: auto; margin-left: 4px; border-radius: 10px; background: var(--surface-2, rgba(127,127,127,.12)); }
+.org-app { padding: 4px 10px; border-radius: 8px; font-size: 13px; font-weight: 600; color: var(--muted); text-decoration: none; display: inline-flex; align-items: center; gap: 6px; }
+.org-app.on { background: var(--surface); color: var(--ink); box-shadow: 0 1px 2px rgba(0,0,0,.08); }
+.org-app:hover { color: var(--ink); }
+.org-eve { font-size: 11px; padding: 1px 6px; border-radius: 6px; background: color-mix(in srgb, var(--accent, #6b46c1) 18%, transparent); color: var(--ink); }
+@media (max-width: 720px) { .org-apps { display: none; } }

@@ -104,6 +104,7 @@ function MeetingAgents({ code, isHost, canManage, onError }: { code: string; isH
             ) : (
               !here && <p className="small-text muted">The host can add {a.name}.</p>
             )}
+            {a.connector === "eve" && <MultiplayerNote name={a.name} />}
             <p className="small-text muted">Authorized by organization policy.</p>
           </div>
         );
@@ -111,3 +112,11 @@ function MeetingAgents({ code, isHost, canManage, onError }: { code: string; isH
     </div>
   );
 }
+
+/** Where an Eve-connected agent's work goes: Multiplayer, its own application, for the person's go-ahead. */
+function MultiplayerNote({ name }: { name: string }) {
+  const apps = useQueryState(api.orgapps.list, {}).data;
+  if (!apps?.multiplayer) return null;
+  return <p className="small-text">Work you ask {name} for here is posted to <a href={apps.multiplayer.url} target="_blank" rel="noreferrer">Multiplayer ↗</a>, where the person it is for hands it over before anything runs. Results and evidence come back to this meeting's action items.</p>;
+}
+
