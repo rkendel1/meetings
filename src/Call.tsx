@@ -5,6 +5,7 @@ import { startRecorder, saveBlob, type Recorder } from "./recorder";
 import { Mesh } from "./rtc";
 import { CaptureDialog, ObservationLine } from "./Observe";
 import { OrgAgents } from "./AddAgent";
+import { EvidenceList } from "./Evidence";
 import { clock, describe, navigate, retrying } from "./util";
 
 type Me = { id: string; name: string };
@@ -906,7 +907,7 @@ function Records({ code, onError }: { code: string; onError: (e: unknown) => voi
       {(items.data ?? []).length === 0 ? <p className="muted small-text">None yet.</p> : (items.data ?? []).map((i) => (
         <label key={i.id} className={`note action ${i.status}`}>
           <input type="checkbox" checked={i.status === "done"} onChange={(e) => void update({ id: i.id, status: e.target.checked ? "done" : "open" }).catch(onError)} />
-          <span><span className="message-text">{i.text}</span><span className="muted small-text"> {i.assigneeName ? `· ${i.assigneeName}` : "· unassigned"}{i.dueAt ? ` · due ${new Date(i.dueAt).toLocaleDateString()}` : ""}</span></span>
+          <span><span className="message-text">{i.text}</span><span className="muted small-text"> {i.assigneeName ? `· ${i.assigneeName}` : "· unassigned"}{i.dueAt ? ` · due ${new Date(i.dueAt).toLocaleDateString()}` : ""}</span><EvidenceList items={(i as any).evidence} /></span>
         </label>
       ))}
     </div>

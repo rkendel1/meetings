@@ -240,3 +240,7 @@ label.button-like { display: inline-flex; justify-content: center; padding: 8px 
 .org-app:hover { color: var(--ink); }
 .org-eve { font-size: 11px; padding: 1px 6px; border-radius: 6px; background: color-mix(in srgb, var(--accent, #6b46c1) 18%, transparent); color: var(--ink); }
 @media (max-width: 720px) { .org-apps { display: none; } }
+/* Evidence linked to an action item (src/Evidence.tsx). */
+.evidence { list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+.evidence li { overflow-wrap: anywhere; }
+.evidence-kind { font-weight: 600; }
