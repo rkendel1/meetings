@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { useConnectionState, useFeltKit, useSession } from "@feltdb/feltkit/react";
+import { useConnectionState, useFeltKit, useQueryState, useSession } from "@feltdb/feltkit/react";
 import { ThemeToggle } from "./theme";
 import { ResetForm, SignedOut } from "./auth";
 import { Home } from "./Home";
@@ -10,6 +10,7 @@ import { Settings } from "./Settings";
 import { DEMO, PERSONAS, chosenPersona, signInAsPersona } from "./demo";
 import { BrandMark, useApplyBrand, useBrand } from "./brand";
 import { describe, navigate, useRoute } from "./util";
+import { api } from "../feltkit/_generated/api";
 
 type Notice = { tone: "error" | "info"; text: string } | null;
 
@@ -74,6 +75,7 @@ export function App() {
             <BrandMark brand={brand} />
             {session && !session.environment.production && <span className="env">{session.environment.name}</span>}
           </a>
+          {principal && <OrgApps />}
           <div className="topbar-right">
             <span className={`live ${live ? "on" : ""}`} title={live ? "Live: changes from anyone appear here immediately" : "Connecting…"}>
               <span className="dot" /> {live ? "Live" : "Connecting"}
@@ -136,3 +138,21 @@ export function App() {
     </div>
   );
 }
+
+/**
+ * The organization's applications: Meetings (here) and Multiplayer, separate apps with their own URLs, people and
+ * data, connected to the same organization-owned EVE. Multiplayer opens in its own tab.
+ */
+function OrgApps() {
+  const apps = useQueryState(api.orgapps.list, {}).data;
+  if (!apps?.multiplayer) return null;
+  return (
+    <nav className="org-apps" aria-label="Your organization's applications">
+      <span className="org-app on" aria-current="page">Meetings</span>
+      <a className="org-app" href={apps.multiplayer.url} target="_blank" rel="noreferrer" title={apps.eve ? `Multiplayer: where ${apps.eve.name}'s work from meetings is handed over and done` : "Multiplayer"}>
+        Multiplayer ↗{apps.eve ? <span className="org-eve">◆ {apps.eve.name}</span> : null}
+      </a>
+    </nav>
+  );
+}
+
