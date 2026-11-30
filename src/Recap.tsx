@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useFeltKit, useMutation, useQueryState } from "@feltdb/feltkit/react";
 import { api } from "../feltkit/_generated/api";
 import { clock, describe, duration, navigate, when } from "./util";
+import { EvidenceList } from "./Evidence";
 
 export function Recap({ code, callNumber, me }: { code: string; callNumber?: number; me: string }) {
   const recap = useQueryState(api.meetings.recap, { code, ...(callNumber ? { callNumber } : {}) });
@@ -96,7 +97,7 @@ export function Recap({ code, callNumber, me }: { code: string; callNumber?: num
           {(items.data ?? []).length === 0 ? <p className="muted small-text">None recorded.</p> : (items.data ?? []).map((i) => (
             <label key={i.id} className={`note action ${i.status}`}>
               <input type="checkbox" checked={i.status === "done"} disabled={i.createdById !== me && i.assigneeId !== me && recap.data?.meeting.hostId !== me} onChange={(e) => void update({ id: i.id, status: e.target.checked ? "done" : "open" }).catch((error) => setProblem(describe(error)))} />
-              <span><span className="message-text">{i.text}</span><span className="muted small-text"> {i.assigneeName ? `· ${i.assigneeName}` : "· unassigned"}{i.dueAt ? ` · due ${when(i.dueAt)}` : ""}{i.source !== "person" ? ` · ${i.source}` : ""}</span></span>
+              <span><span className="message-text">{i.text}</span><span className="muted small-text"> {i.assigneeName ? `· ${i.assigneeName}` : "· unassigned"}{i.dueAt ? ` · due ${when(i.dueAt)}` : ""}{i.source !== "person" ? ` · ${i.source}` : ""}</span><EvidenceList items={(i as any).evidence} /></span>
             </label>
           ))}
         </section>
