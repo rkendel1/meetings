@@ -15,7 +15,10 @@ export const app = feltkit({
   description: "Video meetings that people and agents attend together: chat, reactions, live captions, recaps.",
   roles: {
     // People: create meetings, join calls (media + signaling), chat, captions, notes.
-    member: ["meetings.*", "agents.read", "agents.add", "observations.*", "files.read", "files.write", "chat.*", "captions.*", "notes.*", "signal.*", "media.*", "notifications.*", "actions.*", "decisions.*", "summaries.*", "search.*", "recording.*", "ai.*", "feltkit.agent.*"],
+    // jobs.create, jobs.execute: a person's chat line queues the agents.notify job (orgagents.notifyAgents) as that person, and it runs as them. The job
+    // handler still checks their own access (agents.add), so this grants nothing new; without these
+    // production refuses the queueing and a running organization agent never hears what is said.
+    member: ["meetings.*", "agents.read", "agents.add", "observations.*", "files.read", "files.write", "chat.*", "captions.*", "notes.*", "signal.*", "media.*", "notifications.*", "actions.*", "decisions.*", "summaries.*", "search.*", "recording.*", "ai.*", "feltkit.agent.*", "jobs.create", "jobs.execute"],
     // Agents: see meetings they may attend, attend (presence only, no media), read the timeline,
     // chat, react, and leave notes for the recap. They cannot create meetings, host, or caption.
     // They also keep the meeting's records (action items, decisions, summaries) and research past meetings.
