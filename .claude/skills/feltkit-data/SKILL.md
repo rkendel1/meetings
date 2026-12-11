@@ -111,4 +111,4 @@ Deleting records, bulk changes, schema changes that drop fields, or anything in 
 
 ## Compatibility
 
-`@feltdb/feltkit` 0.3.x on `@feltdb/core` 0.22.0. Details: `npx feltkit docs guarantees` (node_modules/@feltdb/feltkit/docs/GUARANTEES.md). Verified in Claude Code only.
+`@feltdb/feltkit` 0.6.x on `@feltdb/core` 0.26.0. Details: `npx feltkit docs guarantees` (node_modules/@feltdb/feltkit/docs/GUARANTEES.md). Verified in Claude Code only.

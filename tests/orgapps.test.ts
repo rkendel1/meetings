@@ -20,7 +20,7 @@ test("orgapps:list names Multiplayer and the organization's Eve-connected agent,
     assert.deepEqual(out.eve, { name: "EVE", principalId: "eve" });
     await t.as("ada").mutation(api.orgagents.setStatus, { principalId: "eve", status: "disabled" });
     assert.equal((await t.as("grace").query(api.orgapps.list, {})).eve, null);
-    await assert.rejects(t.asAnonymous ? t.asAnonymous().query(api.orgapps.list, {}) : t.as(null as any).query(api.orgapps.list, {}));
+    await assert.rejects(t.as(null as any).query(api.orgapps.list, {}));
   } finally {
     if (before === undefined) delete process.env.MULTIPLAYER_URL; else process.env.MULTIPLAYER_URL = before;
     await t.close?.();

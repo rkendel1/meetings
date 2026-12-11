@@ -93,6 +93,6 @@ the source, run `npx feltkit test`, and let the user review. Record what you cha
 
 ## Compatibility
 
-`@feltdb/feltkit` 0.3.x, development server. FeltDB 0.22.0 agent state. There is no planner: decisions are yours, a
+`@feltdb/feltkit` 0.6.x, development server. FeltDB 0.26.0 agent state. There is no planner: decisions are yours, a
 playbook's, or the environment's model choosing among options the application built (a `decide` task); a model's
 choice is a proposal like yours. Verified in Claude Code only.

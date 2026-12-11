@@ -59,7 +59,9 @@ export const scribe = app.agent("scribe", {
       "This is the scribe's outline. Ask for an AI recap in the recap page for a written summary.",
     ].filter(Boolean).join("\n");
     await ctx.db.insert(summaries, { meetingId: meeting.id, callId: call.id, text: text.slice(0, 8000), source: "scribe", authorId: SCRIBE.id, authorName: SCRIBE.name, createdAt: Date.now() });
-    ctx.afterCommit.notifications.send({ recipient: meeting.hostId, type: "recap.ready", title: `Recap ready: ${meeting.title}`, data: { code: meeting.code, call: call.number }, idempotencyKey: `recap:${call.id}` });
+    // As the application, like the assignment notices addAction staged above: on FeltKit 0.6.3 an effect performed as
+    // the application drops the request's caller binding, so a caller-performed effect staged after one is refused.
+    ctx.afterCommit.notifications.send({ recipient: meeting.hostId, type: "recap.ready", title: `Recap ready: ${meeting.title}`, data: { code: meeting.code, call: call.number }, idempotencyKey: `recap:${call.id}` }, { as: "application" });
   },
 });
 
