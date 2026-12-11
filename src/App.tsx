@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useConnectionState, useFeltKit, useQueryState, useSession } from "@feltdb/feltkit/react";
 import { ThemeToggle } from "./theme";
 import { ResetForm, SignedOut } from "./auth";
+import { useSingleSignOn } from "./sso";
 import { Home } from "./Home";
 import { Call } from "./Call";
 import { MeetingFrame } from "./MeetingFrame";
@@ -57,6 +58,8 @@ export function App() {
   const report = (error: unknown) => setNotice({ tone: "error", text: describe(error) });
 
   const client = useFeltKit();
+  // Single sign-on as the only way in: a signed-out page goes straight to the provider (src/sso.ts).
+  useSingleSignOn({ ready: Boolean(session), signedIn: Boolean(principal), settings: session?.accounts, failed: notice?.tone === "error", start: (id) => void client.signInWith(id) });
   const [resetToken, setResetToken] = useState<string | null>(null);
   useEffect(() => {
     void client.handleRedirect().then((r) => {
