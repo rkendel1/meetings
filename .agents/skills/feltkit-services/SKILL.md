@@ -68,6 +68,11 @@ ctx.afterCommit.jobs.enqueue("invoice.send", { orderId });
 ```
 
 Each is recorded in the mutation's transaction (`_feltkit_outbox`) and performed after the commit, as the caller.
+Staging one the caller's roles do not grant (`notifications.send`, `webhooks.emit`, `jobs.create`) refuses the
+mutation at once (`FORBIDDEN`). When the function itself decides who is told, and the caller holds no service
+permission (a guest, an agent, an anonymous form), send as the application:
+`ctx.afterCommit.notifications.send(input, { as: "application" })` (also `webhooks.emit(type, payload, { as:
+"application" })`; not jobs, and not on an AppBoundry host).
 
 **Reading the caller's inbox** pages through the recipient's own notifications, newest first, bounded and index-backed
 (a page reads about `limit` records, never the tenant's history):
@@ -156,6 +161,6 @@ affect other systems. Confirm with the user before doing any of them.
 
 ## Compatibility
 
-`@feltdb/feltkit` 0.3.x with `@appport/services` 0.20.0 (shared instance; transactional job and webhook creation; `credential.store` / `credential.status`; `servicesContract` for Managed FeltDB; the inbound event lifecycle and inbound integration management).
+`@feltdb/feltkit` 0.6.x with `@appport/services` 0.23.0 (generation's provider protocols, `streamGeneration`; shared instance; transactional job and webhook creation; `credential.store` / `credential.status`; `servicesContract` for Managed FeltDB; the inbound event lifecycle and inbound integration management).
 The console is development-only.
 Verified in Codex only.

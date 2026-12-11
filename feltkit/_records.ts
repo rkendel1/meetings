@@ -215,8 +215,12 @@ export async function addAction(
   return { id, created: true };
 }
 
+/**
+ * Sent as the application: an agent may assign an item (it keeps records like a person) but holds no
+ * notifications.send, and since FeltKit 0.6 an after-commit effect the caller may not perform fails the mutation.
+ */
 export function notifyAssigned(ctx: any, meeting: Meeting, itemId: string, recipient: string, text: string, by: string) {
-  ctx.afterCommit.notifications.send({ recipient, type: "actionitem.assigned", title: `${by} assigned you: ${text.slice(0, 120)}`, data: { code: meeting.code, item: itemId }, idempotencyKey: `assign:${itemId}:${recipient}` });
+  ctx.afterCommit.notifications.send({ recipient, type: "actionitem.assigned", title: `${by} assigned you: ${text.slice(0, 120)}`, data: { code: meeting.code, item: itemId }, idempotencyKey: `assign:${itemId}:${recipient}` }, { as: "application" });
 }
 
 export async function addDecision(

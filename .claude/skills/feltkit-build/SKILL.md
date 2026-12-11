@@ -92,6 +92,21 @@ validation and the transaction: do not use it unless the user asks and understan
 - **Approval.** `app.mutation({ access: "payments.send", approval: "required", ... })`: agents, services and API keys
   holding the permission can only propose it; it runs after a person who may perform it approves, as the proposer.
   People call it directly. Use it for irreversible effects you would not let an agent take alone.
+- **External effects from an action.** Publish the action (`app.action({ capability: "pr.open", approval?, ... })`) and
+  call `await ctx.effect.begin(detail)` right before the effect: it is recorded first, an unknown outcome
+  (`OUTCOME_UNKNOWN`) is never repeated by a keyed retry or a retried job, and callers ask what happened with
+  `client.invocationStatus` (`appport.invocation.status@1`). From a mutation, dispatch it with
+  `ctx.afterCommit.jobs.enqueue`; never make an external call inside a mutation.
+- **Outbound HTTP from an action.** Use `ctx.fetch(url, init?)`, not global `fetch` or a hand-written SSRF guard: it
+  resolves once, checks every address and connects to the checked one, re-checks each redirect, bounds the body
+  (`maxResponseBytes`) and the time (`timeoutMs`). Production refuses private, loopback, link-local and metadata
+  addresses; name internal services in `feltkit({ egress: { allow: ["billing.internal", "10.0.0.0/8"] } })`.
+  Refusals are `FeltKitError`s with `details.reason` `EGRESS_*`. Details: `npx feltkit docs security`, "Outbound requests".
+- **Workers and visibility.** A separate runner is a worker (`ctx.grants.registerWorker`, needs
+  `feltkit.workers.write`) acting only under a work grant (`ctx.grants.workGrant({ worker, capabilities, workItemId })`,
+  named as `x-appport-grant`); a person approves one exact call with `ctx.grants.approve({ capability, input })`.
+  `visibility: "internal"` keeps a function off every surface (only `ctx.runMutation`, jobs and hooks call it);
+  `"worker"` / `"service"` limit it to those callers.
 - **Authority first.** A caller without a function's `access` gets `FORBIDDEN` before its arguments are checked. An
   agent that gets `FORBIDDEN` lacks the authority: hand the step to a person; do not retry with other input.
 - **Services run as the caller.** Every role that calls a function needs the service permissions the function uses
@@ -184,8 +199,9 @@ Each test app gets an isolated FeltDB instance. Test denials too (`app.as("viewe
 like a visitor on a public page. Use that for `access: "public"` functions. `app.as({ id, type: "user", roles: [] })`
 is a *signed-in* account with no roles, a different caller: a staff-only function refuses it with FORBIDDEN, while
 it refuses an anonymous caller with UNAUTHORIZED. `app.as(who, { session: false })` is a known principal without a
-session. An anonymous mutation can't stage `ctx.afterCommit.notifications/webhooks/jobs` (they run as the caller);
-stage `ctx.afterCommit.agent(name, input)` for a declared `app.agent` instead.
+session. An anonymous mutation can't stage `ctx.afterCommit.notifications/webhooks/jobs` as the caller; send a
+notification or webhook event `{ as: "application" }`, or stage `ctx.afterCommit.agent(name, input)` for a declared
+`app.agent`. A guest: `await app.asGuest(link.url, "Sam")` (`createTestApp` issues guest links).
 
 ## Portability (AppBoundry)
 
@@ -216,5 +232,5 @@ a hash or memory router when `location.protocol === "chrome-extension:"` (a `Bro
 
 ## Compatibility
 
-Written for `@feltdb/feltkit` 0.3.x (Node 20.11+). Commands: `feltkit create`, `dev`, `build`, `start`, `test`,
+Written for `@feltdb/feltkit` 0.6.x (Node 26+). Commands: `feltkit create`, `dev`, `build`, `start`, `test`,
 `inspect`, `deploy`, `session`, `operator`, `readiness`, `model`, `credential`, `config`, `codegen`, `doctor`, `skills`, `docs`. Verified in Claude Code only.

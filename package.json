@@ -25,8 +25,8 @@
   },
   "dependencies": {
     "@appport/protocol": "1.8.0",
-    "@feltdb/feltkit": "0.5.3",
-    "@feltdb/webllm": "^0.25.0",
+    "@feltdb/feltkit": "0.6.3",
+    "@feltdb/webllm": "^0.26.0",
     "@mlc-ai/web-llm": "^0.2.84",
     "@tesseract.js-data/eng": "1.0.0",
     "react": "19.3.1",

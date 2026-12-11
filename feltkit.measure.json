@@ -49,6 +49,11 @@
       "path": "demo.json",
       "class": "configuration",
       "reason": "switches demo mode (shared personas, read-only open Studio, one-day retention) for the server and the browser bundle"
+    },
+    {
+      "path": ".agents/skills",
+      "class": "platform",
+      "reason": "the FeltKit Agent Skills from .claude/skills, copied for Codex (agent name substituted); refreshed with them on each FeltKit upgrade"
     }
   ],
   "acknowledged": {

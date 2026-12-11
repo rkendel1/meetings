@@ -6,8 +6,9 @@
 > Upstream asks: [docs/UPSTREAM-ASKS.md](docs/UPSTREAM-ASKS.md). Earlier evidence: [PHASE-3.1-CLOSURE.md](PHASE-3.1-CLOSURE.md),
 > [PHASE-3.1-GAPS.md](PHASE-3.1-GAPS.md), [AUDIT.md](AUDIT.md), [docs/NETLAB.md](docs/NETLAB.md).
 >
-> **Requires `@feltdb/feltkit` 0.3.37 or later.** Session-bound presence and MCP replay safety, which Phase 3.1
-> recorded as unpublished, are in 0.3.37 (the backend suite that failed on 0.3.32 passes). TURN/STUN is not
+> **Requires `@feltdb/feltkit` 0.6.3 or later** (pinned; verified on 0.6.3 with `@feltdb/core` 0.26.0). Notices
+> an agent or the scribe causes are sent with `{ as: "application" }`, which FeltKit added in 0.6.0. Session-bound
+> presence and MCP replay safety, which Phase 3.1 recorded as unpublished, arrived in 0.3.37. TURN/STUN is not
 > installed, by decision: calls across strict NATs will not connect.
 
 Video meetings in the browser that **people and agents attend together**, built with
