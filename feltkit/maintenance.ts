@@ -11,6 +11,7 @@ import { app, calls, housekeeping, meetings } from "./app.js";
 import { latestCall, settle, type Call, type Meeting } from "./_meeting.js";
 import { actionItems, purgeMeeting, type ActionItem } from "./_records.js";
 import { current } from "./settings.js";
+import { singleSignOn } from "./_sso.js";
 
 const DAY = 86_400_000;
 const REMIND_BEFORE_MS = DAY;
@@ -38,7 +39,7 @@ export async function sweepNow(ctx: any) {
     }
 
     let purged = 0;
-    const days = ((await current(ctx))?.retentionDays ?? (demo as { retentionDays?: number }).retentionDays) as number | undefined;
+    const days = ((await current(ctx))?.retentionDays ?? (singleSignOn() ? undefined : (demo as { retentionDays?: number }).retentionDays)) as number | undefined;
     if (days) {
       for (const meeting of (await ctx.db.find(meetings, {})) as Meeting[]) {
         if (purged >= 10) break;

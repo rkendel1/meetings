@@ -8,7 +8,7 @@ import { Call } from "./Call";
 import { MeetingFrame } from "./MeetingFrame";
 import { Recap } from "./Recap";
 import { Settings } from "./Settings";
-import { DEMO, PERSONAS, chosenPersona, signInAsPersona } from "./demo";
+import { PERSONAS, chosenPersona, demoActive, signInAsPersona } from "./demo";
 import { BrandMark, useApplyBrand, useBrand } from "./brand";
 import { describe, navigate, useRoute } from "./util";
 import { hereForMeeting, workplaceReturnUrl } from "./navigation";
@@ -35,8 +35,11 @@ export function App() {
     }
   }, [session, principal, signInAsDevUser]);
 
+  // Demo mode needs password accounts (demo.ts), so it waits for the session to say which sign-in this deployment has.
+  const DEMO = Boolean(session) && demoActive(session?.accounts);
+
   // Demo build: no sign-in screen. The first visit signs in as a persona (creating its account the first time).
-  const [demoStarting, setDemoStarting] = useState(DEMO);
+  const [demoStarting, setDemoStarting] = useState(true);
   const demoTried = useRef(false);
   useEffect(() => {
     if (!DEMO || !session || principal || demoTried.current || session.devUsers.length) return;
@@ -44,7 +47,7 @@ export function App() {
     void signInAsPersona({ signIn, signUp }, chosenPersona().id)
       .catch((error) => setNotice({ tone: "error", text: `The demo could not sign you in: ${describe(error)}` }))
       .finally(() => setDemoStarting(false));
-  }, [session, principal, signIn, signUp]);
+  }, [DEMO, session, principal, signIn, signUp]);
   useEffect(() => {
     if (principal) setDemoStarting(false);
   }, [principal]);
@@ -147,7 +150,7 @@ export function App() {
       ) : route.page === "recap" ? (
         <Recap code={route.code} callNumber={route.call} me={principal.id} />
       ) : (
-        <Home me={{ id: principal.id, name: principal.displayName ?? principal.id }} onError={report} />
+        <Home demo={DEMO} me={{ id: principal.id, name: principal.displayName ?? principal.id }} onError={report} />
       )}
     </div>
   );
