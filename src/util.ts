@@ -19,10 +19,13 @@ export async function retrying<T>(run: () => Promise<T>, attempts = 4): Promise<
   }
 }
 
-export type Route = { page: "home" } | { page: "settings" } | { page: "call"; code: string } | { page: "recap"; code: string; call?: number };
+export type Route = { page: "home" } | { page: "settings" } | { page: "call"; code: string } | { page: "recap"; code: string; call?: number } | { page: "meeting"; id: string };
 
 function parse(path: string): Route {
   if (path.replace(/\/$/, "") === "/settings") return { page: "settings" };
+  // /meetings/<id>: a meeting by record id, for its host and invitees (src/navigation.ts). /meetings alone is home.
+  const byId = path.match(/^\/meetings\/([^/]+)\/?$/);
+  if (byId) return { page: "meeting", id: decodeURIComponent(byId[1]!) };
   const m = path.match(/^\/m\/([a-z]{3}-[a-z]{4}-[a-z]{3})(?:\/recap(?:\/(\d+))?)?\/?$/);
   if (!m) return { page: "home" };
   if (path.includes("/recap")) return { page: "recap", code: m[1]!, ...(m[2] ? { call: Number(m[2]) } : {}) };
@@ -33,6 +36,7 @@ export function href(route: Route): string {
   if (route.page === "settings") return "/settings";
   if (route.page === "call") return `/m/${route.code}`;
   if (route.page === "recap") return `/m/${route.code}/recap${route.call ? `/${route.call}` : ""}`;
+  if (route.page === "meeting") return `/meetings/${encodeURIComponent(route.id)}`;
   return "/";
 }
 

@@ -55,6 +55,16 @@ export const app = feltkit({
       { id: "alan", name: "Alan Turing", roles: ["member"] },
     ],
   },
+  // GET /v1/ui: this app's navigation publication (AppPort/ui/1). No authority, no data: see components/ui.ts.
+  components: {
+    ui: {
+      entry: "components/ui.ts",
+      routes: ["/v1/"],
+      principal: { id: "component:ui", roles: [] },
+      network: "none",
+      description: "The AppPort/ui/1 navigation publication at GET /v1/ui.",
+    },
+  },
   services: {
     notifications: { types: ["meeting.invited", "actionitem.assigned", "actionitem.due", "recap.ready"] },
     // The sweep (feltkit/maintenance.ts) ends calls nobody is writing to, reminds owners, and applies the
