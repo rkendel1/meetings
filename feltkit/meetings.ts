@@ -6,6 +6,7 @@ import { peers } from "./_presence.js";
 import { kickJanitor } from "./maintenance.js";
 import { CallOut, EntryOut, MeetingOut, PeerOut, strip, stripEntry, stripPeer } from "./_schemas.js";
 import { app } from "./app.js";
+import { MEETING_ID } from "../src/navigation.js";
 
 const Summary = MeetingOut.extend({
   live: s.boolean(),
@@ -145,6 +146,33 @@ export const reopen = app.mutation({
     await ctx.db.patch(meetings, meeting.id, { closed: false });
     await append(ctx, meeting, { kind: "system", text: `${nameOf(me)} reopened the meeting` });
     return { ok: true };
+  },
+});
+
+/**
+ * A meeting by its record id (the address /meetings/<id>, which Workplace keeps), for the people whose access does
+ * not depend on the code: the host and the invitees. It answers the meeting's code to them so the page can continue
+ * at the meeting's own address (/m/<code>) in their browser; they may already use that code. For anyone else,
+ * an unknown id and a meeting they are not invited to give the same NOT_FOUND: the id discloses nothing, and it
+ * never stands in for the code (a link meeting's other attendees use the meeting's link, as before).
+ */
+export const locate = app.query({
+  access: "meetings.read",
+  args: { id: s.string({ maxLength: 64 }) },
+  returns: s.object({ code: s.string() }),
+  handler: async (ctx, { id }) => {
+    const me = ctx.auth.requirePrincipal();
+    await requireStanding(ctx);
+    const refuse = () => fail("NOT_FOUND", "No meeting with that address, or you are not its host or invited to it.");
+    if (!MEETING_ID.test(id)) refuse();
+    let meeting: Meeting | null = null;
+    try {
+      meeting = (await ctx.db.get(meetings, id)) as Meeting | null;
+    } catch {
+      meeting = null; // an id FeltDB cannot read is an id of nothing here
+    }
+    if (!meeting || !(meeting.hostId === me.id || meeting.invited.includes(me.id))) refuse();
+    return { code: meeting!.code };
   },
 });
 

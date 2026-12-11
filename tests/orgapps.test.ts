@@ -13,7 +13,7 @@ test("orgapps:list names Multiplayer and the organization's Eve-connected agent,
   const t = await createTestApp();
   try {
     let out = await t.as("ada").query(api.orgapps.list, {});
-    assert.deepEqual(out, { multiplayer: { url: "https://eve-builder.fly.dev" }, eve: null });
+    assert.deepEqual(out, { multiplayer: { url: "https://eve-builder.fly.dev" }, eve: null, workplace: null });
     await t.as("ada").mutation(api.orgagents.register, { principalId: "eve", name: "EVE", connector: "eve", connectorGrant: "wg_test" });
     await t.as("ada").mutation(api.orgagents.register, { principalId: "claude", name: "Claude" });
     out = await t.as("grace").query(api.orgapps.list, {});

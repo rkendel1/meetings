@@ -10,6 +10,7 @@ import { Settings } from "./Settings";
 import { DEMO, PERSONAS, chosenPersona, signInAsPersona } from "./demo";
 import { BrandMark, useApplyBrand, useBrand } from "./brand";
 import { describe, navigate, useRoute } from "./util";
+import { hereForMeeting, workplaceReturnUrl } from "./navigation";
 import { api } from "../feltkit/_generated/api";
 
 type Notice = { tone: "error" | "info"; text: string } | null;
@@ -67,6 +68,13 @@ export function App() {
 
   const inCall = route.page === "call" && principal;
 
+  // Back to Workplace, when the organization has one (WORKPLACE_ORIGIN, via orgapps:list). On a meeting's pages it
+  // carries the meeting by id, and only for its host and invitees: never its code (src/navigation.ts).
+  const apps = useQueryState(api.orgapps.list, principal ? {} : "skip").data;
+  const code = route.page === "call" || route.page === "recap" ? route.code : null;
+  const onMeeting = useQueryState(api.meetings.get, principal && code && apps?.workplace ? { code } : "skip").data;
+  const workplaceHref = apps?.workplace && principal ? workplaceReturnUrl(apps.workplace.origin, hereForMeeting(code ? onMeeting?.meeting : undefined, principal.id)) : null;
+
   return (
     <div className={`shell ${inCall ? "in-call" : ""}`}>
       {!inCall && (
@@ -102,6 +110,7 @@ export function App() {
             {!DEMO && principal && !session?.devUsers.length && (
               <button className="secondary small" onClick={() => void signOut().catch(report)} title={principal.displayName ?? principal.id}>Sign out</button>
             )}
+            {workplaceHref && <a className="dashboard-link" href={workplaceHref} data-testid="workplace-link" title="Leaves Meetings for your Workplace">Workplace ↩</a>}
             {isAdmin && <a className="dashboard-link" href="/settings" onClick={(e) => (e.preventDefault(), navigate({ page: "settings" }))}>Settings</a>}
             <ThemeToggle />
             {session?.dashboard && <a className="dashboard-link" href={session.dashboard} target="_blank" rel="noreferrer">Studio ↗</a>}
@@ -128,6 +137,8 @@ export function App() {
         <MeetingFrame key={`${route.code}:${principal.id}`} code={route.code} me={{ id: principal.id, name: principal.displayName ?? principal.id }} isAdmin={isAdmin} onError={report}>
           <Call code={route.code} me={{ id: principal.id, name: principal.displayName ?? principal.id }} onError={report} />
         </MeetingFrame>
+      ) : route.page === "meeting" ? (
+        <MeetingById id={route.id} />
       ) : route.page === "settings" ? (
         isAdmin ? <Settings onError={report} /> : <div className="center muted">Settings are for administrators.</div>
       ) : route.page === "recap" ? (
@@ -156,3 +167,28 @@ function OrgApps() {
   );
 }
 
+
+/**
+ * /meetings/<id>: the meeting's host and invitees continue at the meeting's own page. For anyone else the server
+ * gives the same answer as for an id that never existed, and nothing else opens in its place.
+ */
+function MeetingById({ id }: { id: string }) {
+  const found = useQueryState(api.meetings.locate, { id });
+  useEffect(() => {
+    if (!found.data) return;
+    history.replaceState(null, "", `/m/${found.data.code}`);
+    window.dispatchEvent(new PopStateEvent("popstate"));
+  }, [found.data]);
+  if (found.error) {
+    return (
+      <div className="center">
+        <div className="card narrow stack" data-testid="meeting-unavailable">
+          <h1>This meeting isn’t available</h1>
+          <p className="muted">{found.error.code === "NOT_FOUND" ? "There is no meeting at this address, or you are not its host or invited to it. If someone shared the meeting’s link with you, use that link." : describe(found.error)}</p>
+          <button className="secondary" onClick={() => navigate({ page: "home" })}>Your meetings</button>
+        </div>
+      </div>
+    );
+  }
+  return <div className="center muted">Opening the meeting…</div>;
+}

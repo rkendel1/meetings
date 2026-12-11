@@ -24,6 +24,7 @@
     "prebuild": "node scripts/vendor-ocr.mjs"
   },
   "dependencies": {
+    "@appport/protocol": "1.8.0",
     "@feltdb/feltkit": "0.5.3",
     "@feltdb/webllm": "^0.25.0",
     "@mlc-ai/web-llm": "^0.2.84",
