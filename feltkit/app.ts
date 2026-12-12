@@ -22,14 +22,17 @@ export const app = feltkit({
     // jobs.create, jobs.execute: a person's chat line queues the agents.notify job (orgagents.notifyAgents) as that person, and it runs as them. The job
     // handler still checks their own access (agents.add), so this grants nothing new; without these
     // production refuses the queueing and a running organization agent never hears what is said.
-    member: ["meetings.*", "agents.read", "agents.add", "observations.*", "files.read", "files.write", "chat.*", "captions.*", "notes.*", "signal.*", "media.*", "notifications.*", "actions.*", "decisions.*", "summaries.*", "search.*", "recording.*", "ai.*", "feltkit.agent.*", "jobs.create", "jobs.execute"],
+    // files.delete: deleting a meeting (its host, when no call runs) deletes its observations' captured images
+    // (_records.ts purgeMeeting); nothing else here removes files, and no route deletes a file outside a function.
+    member: ["meetings.*", "agents.read", "agents.add", "observations.*", "files.read", "files.write", "files.delete", "chat.*", "captions.*", "notes.*", "signal.*", "media.*", "notifications.*", "actions.*", "decisions.*", "summaries.*", "search.*", "recording.*", "ai.*", "feltkit.agent.*", "jobs.create", "jobs.execute"],
     // Agents: see meetings they may attend, attend (presence only, no media), read the timeline,
     // chat, react, and leave notes for the recap. They cannot create meetings, host, or caption.
     // They also keep the meeting's records (action items, decisions, summaries) and research past meetings.
     agent: ["meetings.read", "meetings.attend", "observations.read", "files.read", "chat.*", "notes.*", "actions.*", "decisions.*", "summaries.*", "search.*", "notifications.read", "feltkit.agent.*"],
     // Admins configure the app in Studio → Services (the model, credentials, API keys) and here: branding,
     // retention, and the maintenance sweep a schedule runs.
-    admin: ["agents.*", "intelligence.*", "credential.*", "configuration.*", "apikeys.*", "settings.*", "maintenance.*", "notifications.send", "jobs.*", "schedules.*", "feltkit.operations.*"],
+    // files.delete: the retention sweep deletes old meetings with their observations' images, as whoever runs it.
+    admin: ["agents.*", "intelligence.*", "credential.*", "configuration.*", "apikeys.*", "settings.*", "maintenance.*", "files.delete", "notifications.send", "jobs.*", "schedules.*", "feltkit.operations.*"],
     // The application's own agents (feltkit/agents.ts): each holds only what its work needs, as its own principal.
     scribe: ["scribe.run", "notifications.send"],
     assistant: ["assistant.run"],

@@ -10,7 +10,7 @@
  * own statement, in the timeline, attributed to them; it is never written into the observation.
  */
 import { createHash } from "node:crypto";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fail, s } from "@feltdb/feltkit";
 import { app, meetings } from "./app.js";
@@ -88,10 +88,21 @@ export const prepare = app.mutation({
   },
 });
 
+/**
+ * Where xeet's WebAssembly is: public/xeet in a checkout (development, tests), dist/client/xeet in a built image (the
+ * build copies public/ into the client bundle and the production image has no public/).
+ */
+export function xeetDir(root = process.cwd()): string {
+  const candidates = [join(root, "public", "xeet"), join(root, "dist", "client", "xeet")];
+  const found = candidates.find((dir) => existsSync(join(dir, "xeet_wasm.js")) && existsSync(join(dir, "xeet_wasm_bg.wasm")));
+  if (!found) fail("UNAVAILABLE", "Observations are unavailable: xeet's WebAssembly is not in this build.");
+  return found;
+}
+
 let xeet: { verify_screenshot(document: string, image: Uint8Array, context: string | undefined): string; understand_artifact(document: string, request: string): string } | null = null;
 async function xeetModule() {
   if (!xeet) {
-    const dir = join(process.cwd(), "public", "xeet");
+    const dir = xeetDir();
     const glue = await import(/* @vite-ignore */ join(dir, "xeet_wasm.js"));
     glue.initSync({ module: readFileSync(join(dir, "xeet_wasm_bg.wasm")) });
     xeet = glue;

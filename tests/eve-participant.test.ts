@@ -210,6 +210,14 @@ test("observations: a present person's capture, verified against the stored byte
     assert.equal(listed.length, 1);
     const ctx = await t.as(eve).query(api.continuity.context, { code: m.code });
     assert.equal(ctx.meeting.observations[0].sha256, recorded.sha256);
+
+    // Deleting the meeting deletes its observations, and the captured bytes the remover owns: that upload cannot be used again.
+    for (const who of ["ada", "grace", eve]) await t.as(who).mutation(api.calls.leave, { code: m.code });
+    await t.as("ada").mutation(api.meetings.remove, { code: m.code });
+    const again = await t.as("ada").mutation(api.meetings.create, { title: "After", access: "invited", invited: [] });
+    await t.as("ada").mutation(api.calls.join, { code: again.code });
+    await assert.rejects(t.as("ada").action(api.observations.add, { code: again.code, fileId: file.id, artifact: built.documentText, contextText: built.contextText }), (e: any) => code(e) === "NOT_FOUND", "the image went with the meeting");
+    await assert.rejects(t.as("ada").query(api.observations.get, { id: recorded.id }), (e: any) => code(e) === "NOT_FOUND");
   } finally {
     await t.close();
   }
@@ -329,6 +337,32 @@ test("browser OCR: a separate artifact derived from the capture; text models rea
     assert.equal(JSON.parse(got.ocrArtifact!).provenance.derivedFrom, got.artifactId, "linked, separate");
     assert.match(got.projection, /ocr\.text "Text recognized by tesseract 5\.1\.0-288-g2a9c1/, "text models read what the browser recognized, attributed to its engine");
     assert.match(got.projection, /!inferred/);
+  } finally {
+    await t.close();
+  }
+});
+
+// Known gap (platform): AppPort Services deletes a file only for its owner and silently does nothing for anyone else, so
+// a host deleting a meeting cannot remove another participant's captured image. Its observation record is deleted
+// (nothing in Meetings points at the bytes any more), but the bytes stay until FeltKit lets the application remove a
+// file its own code decided to remove. Recorded in the foundation report (D5).
+test("deleting a meeting removes every participant's captured image", { todo: "needs application-authority file removal in FeltKit/AppPort" }, async () => {
+  const t = await createTestApp();
+  await registerAgents(t);
+  try {
+    const x = await xeet();
+    const built = JSON.parse(x.capture_screenshot(PNG, captureRequest()));
+    const m = await t.as("ada").mutation(api.meetings.create, { title: "Two captures", access: "invited", invited: ["grace"] });
+    await t.as("ada").mutation(api.calls.join, { code: m.code });
+    await t.as("grace").mutation(api.calls.join, { code: m.code });
+    const link = await t.as("grace").mutation(api.observations.prepare, { code: m.code });
+    const file = await upload(t, link.url, PNG);
+    await t.as("grace").action(api.observations.add, { code: m.code, fileId: file.id, artifact: built.documentText, contextText: built.contextText });
+    for (const who of ["ada", "grace"]) await t.as(who).mutation(api.calls.leave, { code: m.code });
+    await t.as("ada").mutation(api.meetings.remove, { code: m.code });
+    const again = await t.as("grace").mutation(api.meetings.create, { title: "After", access: "invited", invited: [] });
+    await t.as("grace").mutation(api.calls.join, { code: again.code });
+    await assert.rejects(t.as("grace").action(api.observations.add, { code: again.code, fileId: file.id, artifact: built.documentText, contextText: built.contextText }), (e: any) => code(e) === "NOT_FOUND");
   } finally {
     await t.close();
   }
