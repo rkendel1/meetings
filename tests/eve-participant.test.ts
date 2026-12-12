@@ -213,7 +213,12 @@ test("observations: a present person's capture, verified against the stored byte
 
     // Deleting the meeting deletes its observations, and the captured bytes the remover owns: that upload cannot be used again.
     for (const who of ["ada", "grace", eve]) await t.as(who).mutation(api.calls.leave, { code: m.code });
+    // Ada hosts and deletes; Grace uploaded the capture. The byte release that files.remove records must settle for
+    // Ada: a refusal would leave Grace's image behind with the meeting gone (D17).
     await t.as("ada").mutation(api.meetings.remove, { code: m.code });
+    await t.runtime.runServices();
+    const released = (await t.runtime.listOutbox()).filter((r: any) => r.effect?.fileId === file.id);
+    assert.deepEqual(released.map((r: any) => [r.function, r.principalId, r.state]), [["files.remove", "ada", "done"]]);
     const again = await t.as("ada").mutation(api.meetings.create, { title: "After", access: "invited", invited: [] });
     await t.as("ada").mutation(api.calls.join, { code: again.code });
     await assert.rejects(t.as("ada").action(api.observations.add, { code: again.code, fileId: file.id, artifact: built.documentText, contextText: built.contextText }), (e: any) => code(e) === "NOT_FOUND", "the image went with the meeting");
@@ -346,7 +351,7 @@ test("browser OCR: a separate artifact derived from the capture; text models rea
 // a host deleting a meeting cannot remove another participant's captured image. Its observation record is deleted
 // (nothing in Meetings points at the bytes any more), but the bytes stay until FeltKit lets the application remove a
 // file its own code decided to remove. Recorded in the foundation report (D5).
-test("deleting a meeting removes every participant's captured image", { todo: "needs application-authority file removal in FeltKit/AppPort" }, async () => {
+test("deleting a meeting removes every participant's captured image", async () => {
   const t = await createTestApp();
   await registerAgents(t);
   try {
@@ -363,6 +368,29 @@ test("deleting a meeting removes every participant's captured image", { todo: "n
     const again = await t.as("grace").mutation(api.meetings.create, { title: "After", access: "invited", invited: [] });
     await t.as("grace").mutation(api.calls.join, { code: again.code });
     await assert.rejects(t.as("grace").action(api.observations.add, { code: again.code, fileId: file.id, artifact: built.documentText, contextText: built.contextText }), (e: any) => code(e) === "NOT_FOUND");
+  } finally {
+    await t.close();
+  }
+});
+
+// The control for the test above: the same capture, with no deletion, is still usable, so the NOT_FOUND there is the
+// deletion and not some other refusal.
+test("a capture whose meeting was not deleted is still usable (control for the deletion test)", async () => {
+  const t = await createTestApp();
+  await registerAgents(t);
+  try {
+    const x = await xeet();
+    const built = JSON.parse(x.capture_screenshot(PNG, captureRequest()));
+    const m = await t.as("ada").mutation(api.meetings.create, { title: "Two captures", access: "invited", invited: ["grace"] });
+    await t.as("ada").mutation(api.calls.join, { code: m.code });
+    await t.as("grace").mutation(api.calls.join, { code: m.code });
+    const link = await t.as("grace").mutation(api.observations.prepare, { code: m.code });
+    const file = await upload(t, link.url, PNG);
+    await t.as("grace").action(api.observations.add, { code: m.code, fileId: file.id, artifact: built.documentText, contextText: built.contextText });
+    for (const who of ["ada", "grace"]) await t.as(who).mutation(api.calls.leave, { code: m.code });
+    const again = await t.as("grace").mutation(api.meetings.create, { title: "After", access: "invited", invited: [] });
+    await t.as("grace").mutation(api.calls.join, { code: again.code });
+    await t.as("grace").action(api.observations.add, { code: again.code, fileId: file.id, artifact: built.documentText, contextText: built.contextText });
   } finally {
     await t.close();
   }
