@@ -4,7 +4,8 @@
  * functions, so each is checked, attributed and shown the same way. Not loaded as functions (leading underscore).
  */
 import { fail, s } from "@feltdb/feltkit";
-import { app, calls, entries, meetings } from "./app.js";
+import { agentParticipation, app, calls, entries, meetings } from "./app.js";
+import { observations } from "./observations.js";
 import { peers } from "./_presence.js";
 import { signals } from "./signals.js";
 import { kindOf, mayReadCall, nameOf, type Call, type Meeting, type Peer } from "./_meeting.js";
@@ -266,6 +267,12 @@ export async function purgeMeeting(ctx: any, meeting: Meeting): Promise<number> 
   await drop(decisions, { meetingId: meeting.id });
   await drop(summaries, { meetingId: meeting.id });
   await drop(calls, { meetingId: meeting.id });
+  // Observations keep the captured image as a file: its bytes go with the record (a file already gone is fine).
+  for (const o of await ctx.db.find(observations, { meetingId: meeting.id })) {
+    await ctx.services.files.remove(o.fileId).catch((e: any) => { if (e?.code !== "NOT_FOUND") throw e; });
+    await ctx.db.delete(observations, o.id), removed++;
+  }
+  await drop(agentParticipation, { meetingId: meeting.id });
   await ctx.db.delete(meetings, meeting.id);
   return removed + 1;
 }
