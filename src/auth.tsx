@@ -2,11 +2,12 @@
 import { useState, type FormEvent } from "react";
 import { useFeltKit } from "@feltdb/feltkit/react";
 import { describe } from "./util";
+import { startSingleSignOn } from "./sso";
 
 export function SignedOut(props: {
   brand?: { name: string; tagline?: string | undefined; logo?: string | undefined };
   devUsers: Array<{ id: string; name: string; roles: string[] }>;
-  accounts: { signUp: boolean; email?: boolean; providers?: Array<{ id: string; name: string }> } | null;
+  accounts: { signUp: boolean; email?: boolean; password?: boolean; magicLink?: boolean; providers?: Array<{ id: string; name: string }> } | null;
   onDevSignIn: (id: string) => void;
   onSignIn: (input: { email: string; password: string }) => Promise<void>;
   onSignUp: (input: { email: string; password: string; name?: string }) => Promise<void>;
@@ -33,6 +34,8 @@ export function SignedOut(props: {
               ))}
             </div>
           </>
+        ) : props.accounts && props.accounts.password === false ? (
+          <ProviderSignIn providers={props.accounts.providers ?? []} />
         ) : props.accounts ? (
           <AccountForm signUpOpen={props.accounts.signUp} email={Boolean(props.accounts.email)} providers={props.accounts.providers ?? []} onSignIn={props.onSignIn} onSignUp={props.onSignUp} />
         ) : (
@@ -82,6 +85,27 @@ function SessionForm() {
       {error && <p className="error-text" role="alert">{error}</p>}
       <button className="wide" type="submit" disabled={busy || !token.trim()}>{busy ? "Signing in…" : "Sign in"}</button>
     </form>
+  );
+}
+
+
+/**
+ * Single sign-on is the only way in (feltkit/_sso.ts): no password form, no sign-up. With one provider the page has
+ * already gone to it (src/sso.ts); this is what shows while it goes, after a failed attempt, or after signing out.
+ */
+function ProviderSignIn(props: { providers: Array<{ id: string; name: string }> }) {
+  const client = useFeltKit();
+  return (
+    <div className="stack">
+      <h1>Sign in</h1>
+      <p className="muted">Sign in with your organization account. The first time, your account here is made for you.</p>
+      {props.providers.map((p) => (
+        <button key={p.id} type="button" className="wide" onClick={() => startSingleSignOn((id) => client.signInWith(id), p.id)}>
+          Continue with {p.name}
+        </button>
+      ))}
+      {props.providers.length === 0 && <p className="error-text" role="alert">This deployment has no sign-in provider configured. Ask its operator.</p>}
+    </div>
   );
 }
 

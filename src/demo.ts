@@ -8,6 +8,10 @@ import demo from "../demo.json";
  */
 export const DEMO = demo.personas === true;
 
+/** Demo mode applies only where the personas can sign in: a deployment with single sign-on (no password accounts) is
+ *  never a demo, whatever demo.json says. */
+export const demoActive = (accounts?: { password?: boolean } | null): boolean => DEMO && accounts?.password !== false;
+
 export const PERSONAS = [
   { id: "ada", name: "Ada Lovelace" },
   { id: "grace", name: "Grace Hopper" },

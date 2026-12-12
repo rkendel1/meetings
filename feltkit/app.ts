@@ -8,7 +8,11 @@
  * and read the same timeline (chat + captions) people see.
  */
 import { feltkit, s } from "@feltdb/feltkit";
+import { singleSignOn } from "./_sso.js";
 import demo from "../demo.json";
+
+/** The deployment's single sign-on (feltkit/_sso.ts): with it, the only way in. */
+const sso = singleSignOn();
 
 export const app = feltkit({
   name: "meetings",
@@ -33,9 +37,10 @@ export const app = feltkit({
     // A read-only look at Studio for a public demo (see `auth.authenticate` below). It can read, never change.
     "studio-viewer": ["feltkit.operations.read"],
   },
-  // People sign up and sign in with an e-mail address and a password. A new account is a member.
+  // People sign up and sign in with an e-mail address and a password, or, with single sign-on configured
+  // (feltkit/_sso.ts), through the organization's identity provider only. A new account is a member.
   auth: {
-    accounts: { roles: ["member"] },
+    accounts: { roles: ["member"], ...(sso ? { password: false } : {}) }, ...(sso ? { providers: sso.providers } : {}),
     // When a session ends (sign-out, revocation, expiry), FeltKit runs this as that session's principal, so
     // the connections it held end at once (session-bound presence; FeltKit 0.3.37).
     onSessionEnd: "calls:sessionEnded",
